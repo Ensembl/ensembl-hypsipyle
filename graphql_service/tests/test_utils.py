@@ -269,7 +269,7 @@ async def execute_query(
         master_query_template(),
         genome_id,
         variant_id,
-        "variant",
+        "variant"
     )
 
 
@@ -284,7 +284,9 @@ async def execute_structural_variant_query(
         structural_variant_query_template(),
         genome_id,
         variant_id,
-        "structural variant",
+        "structural variant"
+    )
+
 def test_minimise_protein_sequence_handles_insertions_and_indels() -> None:
     """Minimisation should trim unchanged prefix/suffix for insertions and indels."""
     assert minimise_protein_sequence("ABCDEF", "ABCXDEF", 1, 6, 6) == (

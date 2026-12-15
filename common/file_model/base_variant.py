@@ -53,14 +53,21 @@ class BaseVariant:
 
     @property
     def ensembl_website_identifier(self) -> str:
-        """Return the contig, position, and ID, with an optional filename source.
+        """Return the contig, position, ID, and optional source name.
 
-        Append the source component only when the VCF filename has a source
-        suffix.
+        Use the filename suffix when present, otherwise use the first
+        ``##source`` header.
         """
         identifier = f"{self.chromosome}:{self.position}:{self.record.ID[0]}"
-        if self.file_source_name:
-            return f"{identifier}:{self.file_source_name}"
+        source = self.file_source_name
+        if not source:
+            source_lines = self.header.get_lines("source")
+            if source_lines:
+                source = source_lines[0].value.strip()
+                if source.startswith('"'):
+                    source = source.split('"', 2)[1]
+        if source and source != ".":
+            return f"{identifier}:{source}"
         return identifier
 
     def parse_source_from_header(self) -> Mapping:

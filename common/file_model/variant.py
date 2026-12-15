@@ -79,6 +79,7 @@ class Variant(BaseVariant):
                 source = self.header.get_lines("source")[0].value
 
             # Get source information from data file header header
+            source = source.strip('"').replace(" ", "_")
             genome_uuid = self.genome_uuid
             if (
                 genome_uuid not in self.variant_sources

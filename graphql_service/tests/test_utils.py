@@ -19,6 +19,7 @@ from string import Template
 from ariadne import graphql
 
 from common.file_client import FileClient
+from common.file_model.utils import minimise_protein_sequence
 from graphql_service.ariadne_app import (
     prepare_executable_schema,
     prepare_context_provider,
@@ -284,4 +285,19 @@ async def execute_structural_variant_query(
         genome_id,
         variant_id,
         "structural variant",
+def test_minimise_protein_sequence_handles_insertions_and_indels() -> None:
+    """Minimisation should trim unchanged prefix/suffix for insertions and indels."""
+    assert minimise_protein_sequence("ABCDEF", "ABCXDEF", 1, 6, 6) == (
+        "X",
+        "X",
+        4,
+        6,
+        5,
+    )
+    assert minimise_protein_sequence("ABCDEF", "ABCDXYZEF", 1, 8, 8) == (
+        "XYZ",
+        "XYZ",
+        4,
+        8,
+        8,
     )

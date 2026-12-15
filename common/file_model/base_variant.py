@@ -26,6 +26,7 @@ class BaseVariant:
         self.chromosome = record.CHROM
         self.position = record.POS
         self.info = record.INFO
+        self.file_source_name = None
         # some structural VCFs may not have ALT/REF but most do; set if
         # available for convenience
         self.ref = getattr(record, "REF", None)
@@ -49,6 +50,18 @@ class BaseVariant:
         if not hasattr(self, "_normalize_spdi_name"):
             return name
         return self._normalize_spdi_name(name)
+
+    @property
+    def ensembl_website_identifier(self) -> str:
+        """Return the contig, position, and ID, with an optional filename source.
+
+        Append the source component only when the VCF filename has a source
+        suffix.
+        """
+        identifier = f"{self.chromosome}:{self.position}:{self.record.ID[0]}"
+        if self.file_source_name:
+            return f"{identifier}:{self.file_source_name}"
+        return identifier
 
     def parse_source_from_header(self) -> Mapping:
         """Parse and cache source metadata from the VCF header."""

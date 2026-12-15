@@ -5,10 +5,10 @@ Shared file and index helpers for variant clients.
 import io
 import os
 import subprocess
-from common.file_model.variant import Variant
-from common.file_model.structural_variant import StructuralVariant
 
-import vcfpy
+from common.file_model.structural_variant import StructuralVariant
+from common.file_model.variant import Variant
+from common.vcf_reader import read_vcf
 
 
 class BaseFileClient:
@@ -46,7 +46,7 @@ class BaseFileClient:
 
         try:
             if use_bcftools:
-                return self.get_record_with_bcftools(
+                variant = self.get_record_with_bcftools(
                     datafile,
                     contig,
                     pos,
@@ -55,14 +55,23 @@ class BaseFileClient:
                     record_class,
                     source_name,
                 )
-
-            return self.get_record_from_file(
-                datafile, contig, pos, id, genome_uuid, record_class
-            )
+            else:
+                variant = self.get_record_from_file(
+                    datafile, contig, pos, id, genome_uuid, record_class
+                )
         except Exception as e:
             backend = "bcftools" if use_bcftools else "VCF"
             print(f"{backend} search failed for {source_name or datafile}: {str(e)}")
             return None
+
+        if variant is not None:
+            filename = os.path.basename(datafile)
+            stem = filename.removesuffix(".gz").removesuffix(".vcf")
+            for prefix in ("short_variants-", "structural_variants-"):
+                if stem.startswith(prefix):
+                    variant.file_source_name = stem.removeprefix(prefix)
+                    break
+        return variant
 
     def get_record_from_file(
         self,
@@ -81,7 +90,7 @@ class BaseFileClient:
 
         reader = None
         try:
-            reader = vcfpy.Reader.from_path(datafile)
+            reader = read_vcf(datafile)
             try:
                 for rec in reader.fetch(contig, pos - 1, pos):
                     if self.record_matches(rec, contig, pos, id):
@@ -90,7 +99,7 @@ class BaseFileClient:
                 if not fallback_to_iteration:
                     return None
                 self.close_reader(reader)
-                reader = vcfpy.Reader.from_path(datafile)
+                reader = read_vcf(datafile)
                 for rec in reader:
                     if self.record_matches(rec, contig, pos, id):
                         return record_class(rec, reader.header, genome_uuid)
@@ -114,8 +123,8 @@ class BaseFileClient:
         source_name: str = None,
     ) -> None | Variant | StructuralVariant:
         """Read a matching record from a VCF file using bcftools view.
-        bcftools gives us raw VCF text, but the rest of this codebase
-        expects parsed VCF record objects
+
+        Parse the VCF text returned by bcftools into record objects.
         """
         region = f"{contig}:{pos}-{pos}"
         try:
@@ -133,10 +142,10 @@ class BaseFileClient:
         if result.returncode != 0:
             return None
 
-        reader = vcfpy.Reader(io.StringIO(result.stdout))
-        for rec in reader:
-            if self.record_matches(rec, contig, pos, id):
-                return record_class(rec, reader.header, genome_uuid)
+        with read_vcf(stream=io.StringIO(result.stdout)) as reader:
+            for rec in reader:
+                if self.record_matches(rec, contig, pos, id):
+                    return record_class(rec, reader.header, genome_uuid)
 
         return None
 

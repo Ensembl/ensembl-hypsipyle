@@ -64,11 +64,11 @@ class FileClient(BaseFileClient):
             )
             return None
 
-        genome_dir = os.path.join(self.data_root, genome_uuid)
+        short_variation_dir = os.path.join(self.data_root, genome_uuid)
         if source_name:
             datafile = os.path.join(
-                genome_dir,
-                f"variation/variation_{source_name}.vcf.gz",
+                short_variation_dir,
+                f"short_variants-{source_name}.vcf.gz",
             )
             variant = self.search_in_file(datafile, contig, pos, id, genome_uuid)
             if variant:
@@ -76,24 +76,23 @@ class FileClient(BaseFileClient):
             print(f"Variant not found in source '{source_name}'")
             return None
 
-        default_datafile = os.path.join(genome_dir, "variation.vcf.gz")
+        default_datafile = os.path.join(short_variation_dir, "variation.vcf.gz")
         if os.path.exists(default_datafile):
             variant = self.search_in_file(default_datafile, contig, pos, id, genome_uuid)
             if variant:
                 return variant
 
-        variation_dir = os.path.join(genome_dir, "variation")
-        if not os.path.isdir(variation_dir):
-            print(f"Variation directory not found: {variation_dir}")
+        if not os.path.isdir(short_variation_dir):
+            print(f"Variation directory not found: {short_variation_dir}")
             return None
 
-        vcf_files = self.get_vcf_files(variation_dir)
+        vcf_files = self.get_vcf_files(short_variation_dir, prefix="short_variants-", suffix=".vcf.gz")
         if not vcf_files:
-            print(f"No variation VCF files found in {variation_dir}")
+            print(f"No variation VCF files found in {short_variation_dir}")
             return None
 
         return self.search_all_files(
-            variation_dir, vcf_files, contig, pos, id, genome_uuid
+            short_variation_dir, vcf_files, contig, pos, id, genome_uuid
         )
 
     def get_structural_variant_record(
@@ -130,7 +129,7 @@ class FileClient(BaseFileClient):
             datafile = os.path.join(
                 self.data_root,
                 genome_uuid,
-                f"structural-variation/variation_{source_name}.vcf.gz",
+                f"structural_variants-{source_name}.vcf.gz",
             )
             variant = self.search_in_file(
                 datafile,
@@ -150,13 +149,13 @@ class FileClient(BaseFileClient):
             return None
         else:
             # Search across all available structural variation sources at once using bcftools
-            sv_dir = os.path.join(self.data_root, genome_uuid, "structural-variation")
+            sv_dir = os.path.join(self.data_root, genome_uuid)
             if not os.path.isdir(sv_dir):
                 print(f"Structural variation directory not found: {sv_dir}")
                 return None
 
             # Get all valid VCF files
-            vcf_files = self.get_vcf_files(sv_dir)
+            vcf_files = self.get_vcf_files(sv_dir, prefix="structural_variants-", suffix=".vcf.gz")
 
             if not vcf_files:
                 print(f"No structural variation VCF files found in {sv_dir}")

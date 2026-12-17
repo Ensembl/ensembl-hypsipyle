@@ -10,5 +10,6 @@ type Variant {
   slice: Slice!
   alleles: [VariantAllele]!
   prediction_results: [PredictionResult]!
+  ensembl_website_identifier: String!
   ensembl_website_display_data: VariantDisplayData
 }
